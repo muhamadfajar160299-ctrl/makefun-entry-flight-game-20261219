@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solstice Reef — Volcanic Archipelago Flight</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="grade"></div>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="compass-wrap"><canvas id="compass" width="520" height="44"></canvas>
+    <div id="compass-box"><span id="hdg">000°</span></div>
+  </div>
+
+  <div id="tape-left" class="tape">
+    <div class="tape-label">IAS · KT</div>
+    <div class="tape-big" id="ias">128</div>
+    <div class="tape-sub" id="mach">M 0.19</div>
+    <div class="tape-bar"><div id="ias-fill"></div><div class="stall-mark"></div></div>
+    <div class="tape-sub" id="vspeed">VS +420 FPM</div>
+  </div>
+
+  <div id="tape-right" class="tape">
+    <div class="tape-label">ALT · FT</div>
+    <div class="tape-big" id="alt">2,450</div>
+    <div class="tape-sub" id="agl">AGL 1,980 FT</div>
+    <div class="tape-bar"><div id="alt-fill"></div></div>
+    <div class="tape-sub" id="qnh">QNH 1013 · 24°C</div>
+  </div>
+
+  <div id="mission-card">
+    <div id="mission-kicker">MISSION 1 · RING COURSE</div>
+    <div id="mission-title">Thread the Ember Rings</div>
+    <div id="mission-obj">Ring 3 of 8 · 1.2 NM · bearing 042°</div>
+    <div id="mission-bar"><div id="mission-fill"></div></div>
+  </div>
+
+  <div id="score-card">
+    <div class="score-row"><span>SCORE</span><b id="score">12,480</b></div>
+    <div class="score-row"><span>TIME</span><b id="timer">02:47</b></div>
+    <div class="score-row"><span>BEST</span><b id="best">18,920</b></div>
+  </div>
+
+  <div id="attitude-wrap">
+    <canvas id="attitude" width="168" height="168"></canvas>
+    <div id="attitude-label">ATTITUDE</div>
+  </div>
+
+  <div id="engine-card">
+    <div class="eng-row"><span>THR</span><div class="eng-bar"><div id="thr-fill"></div></div><b id="thr-val">72%</b></div>
+    <div class="eng-row"><span>FUEL</span><div class="eng-bar"><div id="fuel-fill"></div></div><b id="fuel-val">68%</b></div>
+    <div class="eng-row"><span>HULL</span><div class="eng-bar"><div id="hull-fill"></div></div><b id="hull-val">100%</b></div>
+    <div id="gear-row"><span id="gear-light">GEAR ▲</span><span id="flap-light">FLAP 0°</span><span id="wind-read">WIND 240°/12KT</span></div>
+  </div>
+
+  <div id="map-wrap">
+    <canvas id="minimap" width="188" height="188"></canvas>
+    <div id="map-label">SOLSTICE REEF · CHART</div>
+  </div>
+
+  <div id="reticle"><div class="ret-ring"></div><div class="ret-dot"></div></div>
+  <div id="target-marker" class="hidden"><div class="tm-diamond"></div><div id="tm-dist">1.2 NM</div></div>
+  <div id="warn" class="hidden">STALL</div>
+  <div id="toast" class="hidden">RING CLEARED +750</div>
+  <div id="hint">W/S pitch · A/D roll · Q/E rudder · SHIFT/CTRL throttle · F flap · G gear · C camera · P pause</div>
+</div>
+
+<div id="menu">
+  <div id="menu-inner">
+    <div id="menu-kicker">MERIDIAN FLIGHT WORKS PRESENTS</div>
+    <h1>SOLSTICE<span>REEF</span></h1>
+    <p id="menu-sub">A volcanic-archipelago flight game. Thread ember rings over a living reef,
+      drop cargo on the caldera shelf, then bring her home to Runway 09 at last light.</p>
+    <div id="aircraft-row">
+      <button class="craft selected" data-craft="0"><b>M-9 SEABIRD</b><i>Prop tourer · balanced</i><em>168 KT · STALL 52</em></button>
+      <button class="craft" data-craft="1"><b>VF-2 LANTERN</b><i>Jet trainer · fast</i><em>342 KT · STALL 84</em></button>
+      <button class="craft" data-craft="2"><b>B-4 MANGROVE</b><i>Bush plane · STOL</i><em>112 KT · STALL 38</em></button>
+    </div>
+    <div id="menu-buttons">
+      <button id="btn-fly" class="primary">▶ &nbsp;FLY THE COURSE</button>
+      <button id="btn-free">FREE FLIGHT</button>
+      <button id="btn-how">CONTROLS</button>
+    </div>
+    <div id="menu-missions">
+      <span><b>1</b> Ring Course · golden hour</span>
+      <span><b>2</b> Caldera Cargo Drop · midday</span>
+      <span><b>3</b> Runway 09 Landing · dusk</span>
+    </div>
+    <div id="how" class="hidden">
+      <p><b>Mouse</b> steers (move to bank &amp; climb) · <b>W/S</b> pitch · <b>A/D</b> roll · <b>Q/E</b> rudder</p>
+      <p><b>Shift/Ctrl</b> throttle · <b>F</b> flaps · <b>G</b> gear · <b>Space</b> drop cargo · <b>C</b> camera · <b>P</b> pause · <b>R</b> respawn</p>
+      <p>Watch the stall: below stall speed the nose drops and the airframe shakes. Ground effect
+         cushions you within a wingspan of the surface — float her in, don't force her down.</p>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <p id="pause-stats">Score 0 · Mission 1</p>
+    <button id="btn-resume" class="primary">RESUME</button>
+    <button id="btn-restart">RESTART MISSION</button>
+    <button id="btn-quit">BACK TO HANGAR</button>
+  </div>
+</div>
+
+<div id="debrief" class="hidden">
+  <div class="panel">
+    <div class="panel-kicker">MISSION DEBRIEF</div>
+    <h2 id="debrief-title">Course Complete</h2>
+    <div id="debrief-rows"></div>
+    <div id="debrief-grade">A</div>
+    <button id="btn-next" class="primary">NEXT MISSION ▶</button>
+    <button id="btn-again">FLY IT AGAIN</button>
+  </div>
+</div>
+
+<div id="crash" class="hidden">
+  <div class="panel">
+    <div class="panel-kicker danger">AIRFRAME LOST</div>
+    <h2 id="crash-title">You ditched in the reef</h2>
+    <p id="crash-sub">The Seabird is resting with the coral. A fresh airframe is fuelled on the ramp.</p>
+    <button id="btn-respawn" class="primary">RESPAWN (R)</button>
+  </div>
+</div>
+
+<script src="src/gl-engine.js"></script>
+<script src="src/terrain.js"></script>
+<script src="src/aircraft.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/missions.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
